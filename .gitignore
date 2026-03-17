@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+/build
+/public/build
+/.cache
+/prisma/dev.db
+/prisma/dev.db-journal
+.env
+.claude/

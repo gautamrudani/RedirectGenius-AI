@@ -1,0 +1,12 @@
+api_version = "2024-10"
+
+[[extensions]]
+uid = "c3f009c9-c38a-809c-7c55-332264fdaf276870ae14"
+type = "theme"
+name = "RedirectGenius 404 Tracker"
+handle = "redirect-genius-tracker"
+
+  [[extensions.blocks]]
+  template = "404"
+  name = "404 Error Tracker"
+  target = "body"

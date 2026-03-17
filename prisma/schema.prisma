@@ -1,0 +1,195 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== CORE MODELS ====================
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+}
+
+model Store {
+  id              String   @id @default(cuid())
+  shopDomain      String   @unique
+  accessToken     String
+  plan            String   @default("FREE")
+  planActivatedAt DateTime?
+  email           String?
+  name            String?
+  timezone        String?  @default("UTC")
+
+  // Settings
+  autoRedirectEnabled   Boolean @default(true)
+  emailNotifications    Boolean @default(true)
+  notificationEmail     String?
+  notificationFrequency String  @default("DAILY")
+  customPageEnabled     Boolean @default(false)
+  aiAutoFixEnabled      Boolean @default(false)
+  aiConfidenceThreshold Float   @default(0.8)
+  ignorePatterns        String  @default("[]")
+
+  // Usage tracking
+  tracked404sThisMonth Int      @default(0)
+  aiSuggestionsUsed    Int      @default(0)
+  usagePeriodStart     DateTime @default(now())
+  // Lazy monthly reset: set to now() when counters are zeroed
+  lastResetAt          DateTime?
+
+  // Relations
+  redirects     Redirect[]
+  errors404     Error404[]
+  redirectRules RedirectRule[]
+  importJobs    ImportJob[]
+  activityLogs  ActivityLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Redirect {
+  id      String @id @default(cuid())
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  shopifyRedirectId String? @unique
+
+  sourcePath   String
+  targetPath   String
+  redirectType String @default("PERMANENT") // PERMANENT (301) or TEMPORARY (302)
+
+  createdBy String  @default("MANUAL") // MANUAL, AI, RULE, BULK_IMPORT, PROACTIVE, WEBHOOK
+  isActive  Boolean @default(true)
+
+  hitCount  Int       @default(0)
+  lastHitAt DateTime?
+
+  error404Id String?
+  error404   Error404? @relation(fields: [error404Id], references: [id])
+
+  ruleId String?
+  rule   RedirectRule? @relation(fields: [ruleId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, sourcePath])
+  @@index([storeId, createdAt])
+  @@index([storeId, redirectType])
+  @@index([storeId, createdBy])
+  @@index([storeId, isActive])
+}
+
+model Error404 {
+  id      String @id @default(cuid())
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  path   String
+  status String @default("UNRESOLVED") // UNRESOLVED, RESOLVED, IGNORED, AUTO_RESOLVED
+
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  hitCount    Int      @default(0)
+
+  referrers  String @default("[]")
+  userAgents String @default("[]")
+
+  aiSuggestedTarget String?
+  aiConfidence      Float?
+
+  resolvedAt DateTime?
+  resolvedBy String? // MANUAL, AI, RULE, WEBHOOK
+
+  redirects Redirect[]
+
+  group String? // "products", "collections", "pages", "other"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, path])
+  @@index([storeId, status])
+  @@index([storeId, lastSeenAt])
+  @@index([storeId, hitCount])
+  @@index([storeId, group, status])  // filter by group + status on list page
+}
+
+model RedirectRule {
+  id      String @id @default(cuid())
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  sourcePattern String
+  targetPattern String
+  matchType     String  @default("WILDCARD") // WILDCARD, REGEX, PREFIX, EXACT
+
+  isActive Boolean @default(true)
+  priority Int     @default(0)
+
+  matchCount  Int       @default(0)
+  lastMatchAt DateTime?
+
+  redirects Redirect[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([storeId, isActive])
+  @@index([storeId, isActive, priority])  // tryAutoResolve() ordered query
+}
+
+model ImportJob {
+  id      String @id @default(cuid())
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  fileName String
+  status   String @default("PENDING") // PENDING, PROCESSING, COMPLETED, FAILED
+
+  totalRows     Int @default(0)
+  processedRows Int @default(0)
+  successCount  Int @default(0)
+  errorCount    Int @default(0)
+
+  errors String @default("[]")
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model ActivityLog {
+  id      String @id @default(cuid())
+  storeId String
+  store   Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  action  String
+  details String @default("{}")
+
+  createdAt DateTime @default(now())
+
+  @@index([storeId, createdAt])
+  @@index([storeId, action])  // filter by event type
+}

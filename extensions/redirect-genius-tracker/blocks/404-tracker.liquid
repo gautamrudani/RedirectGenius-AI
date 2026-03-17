@@ -1,0 +1,59 @@
+{% comment %}
+  RedirectGenius AI — 404 Tracker Block
+  Template: 404
+  Target: body
+
+  This block runs only on 404 pages and sends the broken URL path
+  to the RedirectGenius app via the App Proxy endpoint.
+  The data is used to detect broken links and suggest redirects.
+{% endcomment %}
+
+<script>
+(function () {
+  'use strict';
+
+  // Only track on 404 pages
+  var path = window.location.pathname;
+
+  // Skip obvious junk paths
+  var skipPaths = ['/favicon.ico', '/.env', '/xmlrpc.php', '/wp-admin'];
+  for (var i = 0; i < skipPaths.length; i++) {
+    if (path.indexOf(skipPaths[i]) === 0) return;
+  }
+
+  // Skip file extensions that are never real pages
+  if (/\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|map|txt)$/i.test(path)) return;
+
+  var payload = {
+    path: path,
+    referrer: document.referrer || '',
+    userAgent: navigator.userAgent || '',
+    timestamp: new Date().toISOString()
+  };
+
+  // Use App Proxy URL — Shopify routes this to our app server
+  var endpoint = '{{ shop.url }}/apps/redirect-genius/api/track-404';
+
+  // Use sendBeacon for reliability (fires even when page unloads)
+  if (navigator.sendBeacon) {
+    var blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    navigator.sendBeacon(endpoint, blob);
+  } else {
+    // Fallback for older browsers
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    }).catch(function () {});
+  }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "404 Tracker",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}

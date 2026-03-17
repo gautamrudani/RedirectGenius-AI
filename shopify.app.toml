@@ -1,0 +1,48 @@
+name = "redirect-genius-ai"
+client_id = "4be15cf5c4bc3a4d8678b30807d4d892"
+application_url = "https://operated-encountered-thinks-settle.trycloudflare.com"
+embedded = true
+handle = "redirect-genius-ai"
+
+[build]
+automatically_update_urls_on_dev = true
+dev_store_url = "hell-fashion-07.myshopify.com"
+include_config_on_deploy = true
+
+[access_scopes]
+scopes = "write_content,read_content,read_products"
+
+[auth]
+redirect_urls = [
+  "https://operated-encountered-thinks-settle.trycloudflare.com/auth/callback",
+  "https://operated-encountered-thinks-settle.trycloudflare.com/auth/shopify/callback",
+  "https://operated-encountered-thinks-settle.trycloudflare.com/api/auth/callback"
+]
+
+[webhooks]
+api_version = "2025-01"
+
+  [[webhooks.subscriptions]]
+  topics = ["app/uninstalled"]
+  uri = "/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = ["products/delete"]
+  uri = "/webhooks"
+
+  [[webhooks.subscriptions]]
+  topics = ["collections/delete"]
+  uri = "/webhooks"
+
+  [webhooks.privacy_compliance]
+  customer_data_request_url = "/webhooks"
+  customer_deletion_url = "/webhooks"
+  shop_deletion_url = "/webhooks"
+
+[app_proxy]
+url = "https://operated-encountered-thinks-settle.trycloudflare.com/api/track-404"
+subpath = "redirect-genius"
+prefix = "apps"
+
+[pos]
+embedded = false
